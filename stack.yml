@@ -1,0 +1,22 @@
+services:
+  web:
+    image: ${IMAGE:-catalogue:1.0}
+    ports: ["8080:3000"]
+    environment:
+      APP_VERSION: "${APP_VERSION:-1.0}"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    deploy:
+      replicas: 3
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        monitor: 20s
+      rollback_config:
+        order: start-first
+      restart_policy:
+        condition: on-failure

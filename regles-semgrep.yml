@@ -1,0 +1,13 @@
+rules:
+  - id: eval-interdit
+    languages: [javascript]
+    severity: ERROR
+    message: eval() execute du code arbitraire.
+    pattern: eval($X)
+  - id: commande-systeme-construite
+    languages: [javascript]
+    severity: ERROR
+    message: Commande systeme construite a partir d'une variable (injection).
+    pattern-either:
+      - pattern: $CP.exec(`...${$X}...`, ...)
+      - pattern: $CP.exec($A + $B, ...)
