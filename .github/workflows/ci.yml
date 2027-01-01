@@ -1,0 +1,32 @@
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - name: Secrets
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact
+      - name: SAST
+        run: docker run --rm -v "$PWD:/src" semgrep/semgrep semgrep scan --config p/default --config regles-semgrep.yml --error
+      - name: Dependances
+        run: docker run --rm -v "$PWD:/src" aquasec/trivy:0.69.3 fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 /src
+      - name: Image
+        run: docker build -t app:${{ github.sha }} .
+      - name: Scan image
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 app:${{ github.sha }}
+      - name: Deploiement de verification
+        if: github.ref == 'refs/heads/main'
+        env:
+          IMAGE: app:${{ github.sha }}
+        run: |
+          docker swarm init --advertise-addr 127.0.0.1
+          docker stack deploy --resolve-image never -c stack.yml app
+          curl --retry 20 --retry-delay 3 --retry-all-errors -fsS http://localhost:8080/health
