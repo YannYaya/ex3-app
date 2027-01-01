@@ -23,10 +23,11 @@ jobs:
       - name: Scan image
         run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 app:${{ github.sha }}
       - name: Deploiement de verification
+        timeout-minutes: 5
         if: github.ref == 'refs/heads/main'
         env:
           IMAGE: app:${{ github.sha }}
         run: |
-          docker swarm init --advertise-addr 127.0.0.1
+          docker swarm init --advertise-addr 127.0.0.1 > /dev/null
           docker stack deploy --resolve-image never -c stack.yml app
-          curl --retry 20 --retry-delay 3 --retry-all-errors -fsS http://localhost:8080/health
+          curl --max-time 5 --retry 20 --retry-delay 3 --retry-all-errors -fsS http://127.0.0.1:8080/health || { docker service ps app_web --no-trunc; docker service logs app_web; exit 1; }
