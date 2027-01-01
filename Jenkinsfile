@@ -10,7 +10,7 @@ pipeline {
       steps { sh 'docker run --rm --volumes-from jenkins -w "$WORKSPACE" ghcr.io/gitleaks/gitleaks:v8.28.0 git . --redact' }
     }
     stage('SAST') {
-      steps { sh 'docker run --rm --volumes-from jenkins -w "$WORKSPACE" semgrep/semgrep semgrep scan --config p/default --error' }
+      steps { sh 'docker run --rm --volumes-from jenkins -e SEMGREP_SRC_DIRECTORY="$WORKSPACE" -w "$WORKSPACE" semgrep/semgrep semgrep scan --config p/default --error' }
     }
     stage('Dependances') {
       steps { sh 'docker run --rm --volumes-from jenkins -w "$WORKSPACE" aquasec/trivy:0.69.3 fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .' }
