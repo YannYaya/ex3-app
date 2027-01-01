@@ -13,7 +13,7 @@ function handler(req, res) {
     res.end(typeof body === 'string' ? body : JSON.stringify(body));
   };
   if (url.pathname === '/') return send(200, { service: 'catalogue', version: VERSION, instance: os.hostname() });
-  if (url.pathname === '/health') return send(500, { status: 'ok' });
+  if (url.pathname === '/health') return send(200, { status: 'ok' });
   if (url.pathname === '/produits') return send(200, items);
   if (url.pathname === '/metrics') return send(200, `app_requests_total ${requests}\n`, 'text/plain; version=0.0.4');
   return send(404, { error: 'introuvable' });
